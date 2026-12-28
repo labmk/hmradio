@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+  for f in /etc/mpd.conf /etc/shairport-sync.conf; do
+    rm -f "$f"
+    dpkg-divert --package hmradio --remove --rename --divert "$f.distrib" "$f" >/dev/null || true
+  done
+  # Without the package nothing binds the data partition: give back a writable root.
+  if [ -f /etc/fstab ]; then
+    sed -i -E '/^[^#]\S*\s+(\/|\/boot\/firmware)\s/ { s/(\s)(ro,|,ro\b|ro(\s))/\1\3/; s/,ro(\s)/\1/ }' /etc/fstab
+  fi
+  rm -f /etc/hmradio/protect-set
+fi

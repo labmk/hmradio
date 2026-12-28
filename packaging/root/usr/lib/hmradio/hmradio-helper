@@ -1,0 +1,274 @@
+#!/usr/bin/python3 -I
+"""HMRadio root helper: the daemon's only way to change the system. Run through sudo, fixed verbs."""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "/usr/lib/hmradio")
+from hmradiod.rootfs import set_protect, window  # noqa: E402
+
+SHARE = Path("/usr/share/hmradio")
+STATE = Path("/var/lib/hmradio")
+MUSIC = STATE / "music"
+UNIT = "var-lib-hmradio-music-share.mount"
+NAME_RE = re.compile(r"^[A-Za-z0-9 ._-]{1,40}$")
+
+
+def sh(*argv, check=True):
+    return subprocess.run(argv, check=check, timeout=900)
+
+
+def write(path: Path, text: str, mode=0o644):
+    tmp = path.with_suffix(path.suffix + ".new")
+    tmp.write_text(text)
+    os.chmod(tmp, mode)
+    tmp.replace(path)
+
+
+def fill(template: str, **values) -> str:
+    text = (SHARE / template).read_text()
+    for k, v in values.items():
+        text = text.replace("@" + k + "@", v)
+    return text
+
+
+def apply_name(name):
+    if not NAME_RE.match(name):
+        sys.exit("bad name")
+    write(Path("/etc/shairport-sync.conf"), fill("shairport-sync.conf.in", NAME=name))
+    spot = STATE / "spotify"
+    spot.mkdir(exist_ok=True)
+    write(spot / "config.yml", fill("spotify.yml.in", NAME=name))
+    os.chown(spot, *_ids("hmradio"))
+    os.chown(spot / "config.yml", *_ids("hmradio"))
+    sh("systemctl", "try-restart", "shairport-sync", "hmradio-spotify", check=False)
+
+
+CARDS = {"jack": "Headphones", "miniamp": "sndrpihifiberry", "hdmi": "vc4hdmi0"}
+BOOT_CONFIG = Path("/boot/firmware/config.txt")
+BEGIN, END = "# HMRadio sound output begin", "# HMRadio sound output end"
+
+
+def without_block(text: str, begin: str, end: str) -> list[str]:
+    """The lines of `text` outside one marked block, trailing blank lines dropped."""
+    out, inside = [], False
+    for line in text.splitlines():
+        if line.strip() == begin:
+            inside = True
+        elif line.strip() == end:
+            inside = False
+        elif not inside:
+            out.append(line)
+    while out and not out[-1].strip():
+        out.pop()
+    return out
+
+
+def boot_block(text: str, output: str) -> str:
+    """config.txt with the HMRadio block set for this output: the MiniAmp needs the hifiberry-dac
+    overlay; the onboard audio stays on so switching back to the jack needs no reboot."""
+    out = without_block(text, BEGIN, END)
+    if output == "miniamp":
+        out += ["", BEGIN, "[all]", "dtoverlay=hifiberry-dac", END]
+    return "\n".join(out) + "\n"
+
+
+def apply_output(output):
+    if output not in CARDS:
+        sys.exit("bad output")
+    card = CARDS[output]
+    Path("/etc/alsa/conf.d").mkdir(parents=True, exist_ok=True)
+    write(Path("/etc/alsa/conf.d/50-hmradio.conf"), fill("alsa.conf.in", CARD=card))
+    reboot = False
+    if BOOT_CONFIG.exists():
+        old = BOOT_CONFIG.read_text()
+        new = boot_block(old, output)
+        if new != old:
+            write(BOOT_CONFIG, new, 0o755)  # vfat: the mode is not kept anyway
+            reboot = True
+    if not Path("/proc/asound", card).exists():
+        reboot = True
+    sh("systemctl", "try-restart", "mpd", "shairport-sync", "hmradio-spotify", check=False)
+    print("reboot" if reboot else "ok")
+
+
+def _ids(user):
+    import pwd
+    p = pwd.getpwnam(user)
+    return p.pw_uid, p.pw_gid
+
+
+def mount_share():
+    cfg = json.load(sys.stdin)
+    source, user, password = cfg.get("source", "").strip(), cfg.get("user", ""), cfg.get("password", "")
+    sh("systemctl", "disable", "--now", UNIT, check=False)
+    unit = Path("/etc/systemd/system") / UNIT
+    cred = Path("/etc/hmradio/share.cred")
+    if not source:
+        unit.unlink(missing_ok=True)
+        cred.unlink(missing_ok=True)
+        sh("systemctl", "daemon-reload")
+        return
+    if any(c in source + user for c in "\n\r,\"'"):
+        sys.exit("bad share")
+    if source.startswith("//"):
+        cred.parent.mkdir(exist_ok=True)
+        write(cred, f"username={user}\npassword={password}\n", 0o600)
+        what, typ, opts = source, "cifs", f"credentials={cred},ro,iocharset=utf8,uid=mpd,vers=3.0,_netdev,nofail"
+    elif re.match(r"^[A-Za-z0-9.-]+:/", source):
+        what, typ, opts = source, "nfs", "ro,_netdev,nofail,soft"
+    else:
+        sys.exit("a share is //host/share or host:/path")
+    (MUSIC / "share").mkdir(parents=True, exist_ok=True)
+    write(unit, "[Unit]\nDescription=HMRadio music share\nAfter=network-online.target\nWants=network-online.target\n\n"
+                f"[Mount]\nWhat={what}\nWhere={MUSIC / 'share'}\nType={typ}\nOptions={opts}\nTimeoutSec=30\n\n"
+                "[Install]\nWantedBy=multi-user.target\n")
+    sh("systemctl", "daemon-reload")
+    sh("systemctl", "enable", "--now", UNIT)
+
+
+BACKUPS = "HMRadio backups"
+BACKUP_KEEP = 14
+
+
+def backup_copy():
+    """The nightly backup, from stdin ({name, data}), to the music share. The share is mounted
+    read-only for the library; it is remounted read-write only while the file is written."""
+    cfg = json.load(sys.stdin)
+    name = cfg.get("name", "")
+    if not re.match(r"^[A-Za-z0-9_-]+-\d{4}-\d{2}-\d{2}\.json$", name):
+        sys.exit("bad backup name")
+    share = MUSIC / "share"
+    if subprocess.run(["mountpoint", "-q", str(share)]).returncode != 0:
+        sys.exit("the music share is not mounted")
+    sh("mount", "-o", "remount,rw", str(share))
+    try:
+        folder = share / BACKUPS
+        folder.mkdir(exist_ok=True)
+        tmp = folder / (name + ".part")
+        tmp.write_text(json.dumps(cfg.get("data"), indent=1))
+        tmp.replace(folder / name)
+        for old in sorted(folder.glob("*.json"))[:-BACKUP_KEEP]:
+            old.unlink()
+    finally:
+        sh("mount", "-o", "remount,ro", str(share), check=False)
+    print(name)
+
+
+def set_auto(on):
+    """apt's own nightly run stays off either way: the radio starts hmradio-update.service inside its
+    update window. apt still refreshes the lists, so the available version is known."""
+    write(Path("/etc/apt/apt.conf.d/52hmradio-auto"),
+          'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "0";\n')
+
+
+UPDATE_STATE = STATE / "update.json"
+OURS = ("hmradio", "hmradio-spotify", "hmradio-airplay2")
+
+
+LEDS = Path("/sys/class/leds")
+LED_TRIGGERS = {"ACT": "mmc0", "PWR": "default-on"}  # the board's own defaults
+
+
+def apply_leds(on, root=LEDS):
+    """The board's lights: on gives back ACT's card blinking and PWR's steady light, off darkens
+    both. sysfs only lasts until the next boot, so the daemon applies the setting at every start."""
+    for name, trigger in LED_TRIGGERS.items():
+        led = root / name
+        if not led.is_dir():
+            continue
+        (led / "trigger").write_text(trigger if on else "none")
+        if not on:
+            (led / "brightness").write_text("0")
+
+
+def _out(*argv):
+    r = subprocess.run(argv, capture_output=True, text=True, timeout=900)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def _installed(pkg):
+    rc, v = _out("dpkg-query", "-W", "-f=${db:Status-Abbrev}${Version}", pkg)
+    return v[3:].strip() if rc == 0 and v.startswith("ii") else None
+
+
+def _candidate(pkg):
+    rc, txt = _out("apt-cache", "policy", pkg)
+    m = re.search(r"Candidate:\s*(\S+)", txt) if rc == 0 else None
+    return m.group(1) if m and m.group(1) != "(none)" else None
+
+
+def run_update(now=None):
+    """hmradio-update.service runs this with the root writable for the whole run, in its own unit:
+    an upgrade of hmradio restarts hmradiod, and a child of hmradiod would die with it, halfway
+    through dpkg. Order: finish an interrupted run, the radio's packages (new dependencies are
+    installed, which unattended-upgrades may hold back), then the OS. The outcome goes to
+    update.json for the screen, the attention light and the health check."""
+    import time
+    state = {"started": now or time.time(), "running": True, "from": _installed("hmradio")}
+    write(UPDATE_STATE, json.dumps(state))
+    env = {**os.environ, "DEBIAN_FRONTEND": "noninteractive"}
+    keep = ["-o", "Dpkg::Options::=--force-confdef", "-o", "Dpkg::Options::=--force-confold"]
+    steps = [["dpkg", "--configure", "-a"], ["apt-get", "update", "-q"]]
+    ours = [p for p in OURS if _installed(p)]
+    steps.append(["apt-get", "install", "-y", "-q", *keep, *ours])
+    steps.append(["unattended-upgrade", "-v"])
+    error = ""
+    for argv in steps:
+        r = subprocess.run(argv, capture_output=True, text=True, timeout=1800, env=env)
+        if r.returncode != 0:
+            tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
+            error = f"{argv[0]} {argv[1]} failed: " + " / ".join(tail)[-300:]
+            break
+    to = _installed("hmradio")
+    cand = _candidate("hmradio")
+    if not error and cand and to != cand:
+        error = f"version {cand} is available but {to} is still installed"
+    state.update(running=False, finished=time.time(), to=to, ok=not error, error=error)
+    write(UPDATE_STATE, json.dumps(state))
+    if error:
+        sys.exit(error)
+
+
+def main():
+    verb, *args = sys.argv[1:] or ["?"]
+    if verb in ("apply-name", "apply-output", "mount-share", "set-auto"):
+        with window("helper"):  # these write to /etc on the read-only root
+            act(verb, args)
+    elif verb == "protect" and args in (["on"], ["off"]):
+        print(set_protect(args[0] == "on"))
+    else:
+        act(verb, args)
+
+
+def act(verb, args):
+    if verb == "reboot":
+        sh("systemctl", "reboot")
+    elif verb == "update":
+        sh("systemctl", "start", "--no-block", "hmradio-update.service")
+    elif verb == "run-update":
+        run_update()
+    elif verb == "airplay-stop":
+        sh("systemctl", "restart", "shairport-sync")
+    elif verb == "apply-name" and len(args) == 1:
+        apply_name(args[0])
+    elif verb == "apply-output" and len(args) == 1:
+        apply_output(args[0])
+    elif verb == "mount-share":
+        mount_share()
+    elif verb == "backup-copy":
+        backup_copy()
+    elif verb == "set-auto" and args in (["on"], ["off"]):
+        set_auto(args[0])
+    elif verb == "apply-leds" and args in (["on"], ["off"]):
+        apply_leds(args[0] == "on")
+    else:
+        sys.exit("usage: hmradio-helper reboot|update|run-update|airplay-stop|apply-name N|apply-output jack|miniamp|hdmi|mount-share|backup-copy|"
+                 "set-auto on|off|apply-leds on|off|protect on|off")
+
+
+if __name__ == "__main__":
+    main()

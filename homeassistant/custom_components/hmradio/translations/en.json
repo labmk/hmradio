@@ -1,0 +1,84 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HMRadio",
+        "description": "On the radio, open Settings › API, name the program Home Assistant and press New token.",
+        "data": {
+          "host": "Radio address",
+          "token": "API token"
+        },
+        "data_description": {
+          "host": "The radio's name or IP, such as hmradio.local",
+          "token": "Starts with hmr_"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New token for HMRadio",
+        "description": "The radio refused the token. Make a new one in its Settings › API.",
+        "data": {
+          "token": "API token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The radio did not answer at that address.",
+      "invalid_auth": "The radio refused the token."
+    },
+    "abort": {
+      "already_configured": "This radio is already set up.",
+      "reauth_successful": "The new token works."
+    }
+  },
+  "entity": {
+    "number": {
+      "alarm_volume": {
+        "name": "Alarm volume"
+      }
+    },
+    "select": {
+      "alarm_station": {
+        "name": "Alarm station"
+      }
+    },
+    "sensor": {
+      "next_alarm": {
+        "name": "Next alarm"
+      }
+    },
+    "switch": {
+      "alarm": {
+        "name": "Alarm"
+      },
+      "alarm_skip_holidays": {
+        "name": "Alarm not on holidays"
+      },
+      "alarm_monday": {
+        "name": "Alarm Monday"
+      },
+      "alarm_tuesday": {
+        "name": "Alarm Tuesday"
+      },
+      "alarm_wednesday": {
+        "name": "Alarm Wednesday"
+      },
+      "alarm_thursday": {
+        "name": "Alarm Thursday"
+      },
+      "alarm_friday": {
+        "name": "Alarm Friday"
+      },
+      "alarm_saturday": {
+        "name": "Alarm Saturday"
+      },
+      "alarm_sunday": {
+        "name": "Alarm Sunday"
+      }
+    },
+    "time": {
+      "alarm_time": {
+        "name": "Alarm time"
+      }
+    }
+  }
+}

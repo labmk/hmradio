@@ -1,0 +1,3 @@
+// The root is read-only; dpkg gets a writable window. Lists and downloads are on the data partition.
+DPkg::Pre-Invoke { "[ ! -x /usr/sbin/hmradio-rootfs ] || /usr/sbin/hmradio-rootfs open dpkg"; };
+DPkg::Post-Invoke { "[ ! -x /usr/sbin/hmradio-rootfs ] || /usr/sbin/hmradio-rootfs close dpkg >/dev/null || true"; };

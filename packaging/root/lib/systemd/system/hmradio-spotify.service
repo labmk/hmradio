@@ -1,0 +1,15 @@
+[Unit]
+Description=HMRadio Spotify Connect (go-librespot)
+After=network-online.target sound.target avahi-daemon.service
+Wants=network-online.target avahi-daemon.service
+
+[Service]
+User=hmradio
+Group=hmradio
+SupplementaryGroups=audio
+ExecStart=/usr/lib/hmradio/go-librespot --config_dir /var/lib/hmradio/spotify
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

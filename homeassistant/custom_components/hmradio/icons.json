@@ -1,0 +1,56 @@
+{
+  "entity": {
+    "number": {
+      "alarm_volume": {
+        "default": "mdi:volume-high"
+      }
+    },
+    "select": {
+      "alarm_station": {
+        "default": "mdi:radio-tower"
+      }
+    },
+    "sensor": {
+      "next_alarm": {
+        "default": "mdi:alarm"
+      }
+    },
+    "switch": {
+      "alarm": {
+        "default": "mdi:alarm",
+        "state": {
+          "off": "mdi:alarm-off"
+        }
+      },
+      "alarm_skip_holidays": {
+        "default": "mdi:beach"
+      },
+      "alarm_monday": {
+        "default": "mdi:calendar-today"
+      },
+      "alarm_tuesday": {
+        "default": "mdi:calendar-today"
+      },
+      "alarm_wednesday": {
+        "default": "mdi:calendar-today"
+      },
+      "alarm_thursday": {
+        "default": "mdi:calendar-today"
+      },
+      "alarm_friday": {
+        "default": "mdi:calendar-today"
+      },
+      "alarm_saturday": {
+        "default": "mdi:calendar-today"
+      },
+      "alarm_sunday": {
+        "default": "mdi:calendar-today"
+      }
+    },
+    "time": {
+      "alarm_time": {
+        "default": "mdi:clock-outline"
+      }
+    }
+  }
+}

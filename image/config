@@ -1,0 +1,9 @@
+# pi-gen config: Raspberry Pi OS Lite trixie arm64 plus the HMRadio stage.
+# Build on an arm64 host or one with qemu-user binfmt: ./build-docker.sh -c <this file>
+IMG_NAME=hmradio
+RELEASE=trixie
+ARCH=arm64
+STAGE_LIST="stage0 stage1 stage2 ../hmradio/image/stage-hmradio"
+TARGET_HOSTNAME=hmradio
+ENABLE_SSH=1
+DEPLOY_COMPRESSION=xz

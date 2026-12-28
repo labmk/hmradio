@@ -1,0 +1,13 @@
+#!/bin/sh
+# HMRadio: the one-time repartition runs in the initramfs, before the root is mounted.
+# copy_exec SRC [DEST]: DEST is the file's path in the initramfs, never a directory.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case $1 in prereqs) prereqs; exit 0 ;; esac
+. /usr/share/initramfs-tools/hook-functions
+for b in e2fsck resize2fs mke2fs mkfs.ext4 sfdisk blkid blockdev partx; do
+  copy_exec "$(command -v $b || echo /usr/sbin/$b)"
+done
+mkdir -p "$DESTDIR/etc"
+cp /etc/mke2fs.conf "$DESTDIR/etc/"
+copy_exec /usr/lib/hmradio/hmradio-repart /usr/sbin/hmradio-repart

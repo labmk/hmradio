@@ -1,0 +1,19 @@
+// HMRadio: AirPlay receiver. Volume is passed to the daemon through metadata.
+general = {
+    name = "@NAME@";
+    ignore_volume_control = "yes";
+    volume_range_db = 51;
+};
+alsa = {
+    output_device = "hmradio";
+};
+sessioncontrol = {
+    allow_session_interruption = "yes";
+    session_timeout = 20;
+};
+metadata = {
+    enabled = "yes";
+    include_cover_art = "yes";
+    pipe_name = "/run/hmradio/airplay";
+    pipe_timeout = 5000;
+};

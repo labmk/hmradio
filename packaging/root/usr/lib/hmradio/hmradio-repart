@@ -1,0 +1,50 @@
+#!/bin/sh
+# hmradio-repart DISK PARTNO ROOTDEV: run once, from the initramfs, with nothing mounted.
+# Shrinks the root file system and partition to ROOT_GIB, leaves SLOT_GIB free after it for a
+# second boot+root slot, and makes the rest the ext4 data partition labelled hmdata.
+# Every step can be rerun after a power cut. Exit 0 done or nothing to do, 2 refused (no change).
+set -eu
+disk=$1 part=$2 dev=$3
+ROOT_GIB=${HMRADIO_ROOT_GIB:-5} SLOT_GIB=${HMRADIO_SLOT_GIB:-6} MIN_DATA_GIB=${HMRADIO_MIN_DATA_GIB:-1}
+G=2097152 # 512-byte sectors per GiB
+say() { echo "hmradio-repart: $*"; }
+refuse() { say "$*"; exit 2; }
+
+case $disk in *[0-9]) pfx=${disk}p ;; *) pfx=$disk ;; esac
+datadev=${HMRADIO_DATADEV:-$pfx$((part + 1))} # tests pass image files for the disk and partitions
+dump=$(sfdisk -d "$disk")
+line=$(echo "$dump" | grep "^$pfx$part :") || refuse "root partition $part not found on $disk"
+start=$(echo "$line" | sed -E 's/.*start= *([0-9]+).*/\1/')
+size=$(echo "$line" | sed -E 's/.*size= *([0-9]+).*/\1/')
+nparts=$(echo "$dump" | grep -c " : start=")
+if [ -f "$disk" ]; then total=$(( $(stat -c %s "$disk") / 512 )); else total=$(blockdev --getsz "$disk"); fi
+want=$((ROOT_GIB * G))
+dstart=$(( (start + want + SLOT_GIB * G + 2047) / 2048 * 2048 ))
+[ "$total" -ge $((dstart + MIN_DATA_GIB * G)) ] || refuse "card too small: needs $((dstart / G + MIN_DATA_GIB + 1)) GiB"
+
+if [ "$nparts" -gt "$part" ]; then
+  # only a data partition we started (right place, no file system yet) may follow the root
+  dline=$(echo "$dump" | grep "^$pfx$((part + 1)) :") || refuse "unexpected partitions after the root"
+  [ "$(echo "$dline" | sed -E 's/.*start= *([0-9]+).*/\1/')" = "$dstart" ] || refuse "partition $datadev is not ours"
+  [ "$nparts" -eq $((part + 1)) ] || refuse "unexpected partitions after the root"
+  if [ -n "$(blkid -p -o value -s TYPE "$datadev" 2>/dev/null || true)" ]; then
+    [ "$(blkid -p -o value -s LABEL "$datadev" 2>/dev/null || true)" = hmdata ] && { say "already done"; exit 0; }
+    refuse "partition $datadev holds a file system"
+  fi
+else
+  [ "$size" -ge "$want" ] || refuse "root partition smaller than ${ROOT_GIB} GiB"
+  e2fsck -fy "$dev" || [ $? -le 1 ] || refuse "e2fsck failed on $dev"
+  resize2fs "$dev" "${ROOT_GIB}G" || refuse "root holds more than ${ROOT_GIB} GiB"
+  echo "$start,$want" | sfdisk -q --no-reread --no-tell-kernel -N "$part" "$disk"
+  echo "$dstart,,L" | sfdisk -q --no-reread --no-tell-kernel -a "$disk"
+fi
+if [ -b "$disk" ] && [ ! -b "$datadev" ]; then
+  # Tell the kernel about the one new partition (BLKPG); a whole-table re-read is refused while
+  # the boot partition is open, which it can be even in the initramfs.
+  partx -a --nr $((part + 1)) "$disk" || partx -u "$disk" || true
+  if command -v udevadm >/dev/null; then udevadm settle; fi
+  n=0; while [ ! -b "$datadev" ] && [ $n -lt 10 ]; do sleep 1; n=$((n + 1)); done
+  [ -b "$datadev" ] || refuse "the kernel does not see $datadev yet; it will at the next boot"
+fi
+mkfs.ext4 -q -F -L hmdata "$datadev"
+say "root ${ROOT_GIB} GiB, slot ${SLOT_GIB} GiB kept free, data on $datadev"

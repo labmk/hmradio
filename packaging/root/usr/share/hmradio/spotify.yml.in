@@ -1,0 +1,17 @@
+# HMRadio: Spotify Connect. The daemon talks to the API on 127.0.0.1:3678.
+device_name: "@NAME@"
+device_type: speaker
+audio_backend: alsa
+audio_device: hmradio
+external_volume: true
+volume_steps: 100
+zeroconf_enabled: true
+# Avahi already answers mDNS on this host; a second responder on port 5353 is not reliably
+# heard by phones, so the Spotify app did not list the radio.
+zeroconf_backend: avahi
+credentials:
+  type: zeroconf
+server:
+  enabled: true
+  address: 127.0.0.1
+  port: 3678

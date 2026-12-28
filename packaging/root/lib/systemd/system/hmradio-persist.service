@@ -1,0 +1,15 @@
+[Unit]
+Description=HMRadio: bind the changing files to the data partition
+DefaultDependencies=no
+After=systemd-remount-fs.service persist.mount
+Wants=persist.mount
+Before=sysinit.target systemd-tmpfiles-setup.service systemd-journal-flush.service systemd-random-seed.service systemd-timesyncd.service fake-hwclock.service NetworkManager.service shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/hmradio-rootfs boot
+
+[Install]
+WantedBy=sysinit.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=HMRadio health check (reports issues to the Telegram channel)
+After=network-online.target hmradiod.service
+
+[Service]
+Type=oneshot
+User=hmradio
+Group=hmradio
+SupplementaryGroups=video
+Environment=PYTHONPATH=/usr/lib/hmradio PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m hmradiod.health
+TimeoutStartSec=120

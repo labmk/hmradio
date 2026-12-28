@@ -1,0 +1,48 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] || exit 0
+if ! getent passwd hmradio >/dev/null; then
+  adduser --system --group --home /var/lib/hmradio --no-create-home hmradio >/dev/null
+fi
+for g in audio gpio input; do getent group $g >/dev/null && adduser hmradio $g >/dev/null || true; done
+install -d -o hmradio -g hmradio -m 0755 /var/lib/hmradio /var/lib/hmradio/music
+install -m 0644 /usr/share/hmradio/mpd.conf /etc/mpd.conf
+systemd-tmpfiles --create /usr/lib/tmpfiles.d/hmradio.conf 2>/dev/null || true
+H=/usr/lib/hmradio/hmradio-helper
+[ -f /etc/alsa/conf.d/50-hmradio.conf ] || $H apply-output jack || true
+# The serial port was on for the e-paper tags, which are gone.
+if [ -f /boot/firmware/config.txt ]; then sed -i '/^# HMRadio tag link begin$/,/^# HMRadio tag link end$/d' /boot/firmware/config.txt; fi
+# The players' configs follow their templates on every upgrade, under the name the radio has.
+N=$(sed -n 's/^ *name = "\(.*\)";$/\1/p' /etc/shairport-sync.conf 2>/dev/null | head -n 1)
+$H apply-name "${N:-HMRadio}" || true
+# apt's own nightly run is off: hmradiod starts hmradio-update.service inside its update window.
+$H set-auto off || true
+# Read-only root: mount points, the data partition made once at the next boot, the initramfs that
+# makes it, then protection on (it takes effect once the data partition exists).
+R=/usr/sbin/hmradio-rootfs
+install -d /etc/hmradio /persist
+$R prepare
+if ! blkid -L hmdata >/dev/null 2>&1 && [ ! -e /etc/hmradio/repart.log ]; then touch /etc/hmradio/repart; fi
+C=/boot/firmware/config.txt
+if [ -f $C ] && ! grep -q '^auto_initramfs=1' $C; then printf '\n# HMRadio: the data partition is made from the initramfs\nauto_initramfs=1\n' >> $C; fi
+if [ -f /etc/fstab ] && [ ! -e /etc/hmradio/protect-set ]; then
+  $R protect on >/dev/null || true
+  touch /etc/hmradio/protect-set
+fi
+# cloud-init (Raspberry Pi Imager) has done its job after the first boot and would write to the
+# read-only root on every later one; the network stays in /etc/netplan, read without it.
+if [ -e /var/lib/cloud/instance/boot-finished ] && [ -d /etc/cloud ]; then touch /etc/cloud/cloud-init.disabled; fi
+# NetworkManager writes resolv.conf under /run; /etc keeps only the link.
+if [ -e /run/NetworkManager/resolv.conf ] && [ ! -L /etc/resolv.conf ]; then
+  ln -sf /run/NetworkManager/resolv.conf /etc/resolv.conf
+fi
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload
+  systemctl enable mpd shairport-sync hmradiod hmradio-persist.service hmradio-check.timer >/dev/null 2>&1 || true
+  systemctl disable man-db.timer >/dev/null 2>&1 || true
+  # zram only: no backing file, so the writeback timer has nothing to do
+  systemctl disable --now rpi-zram-writeback.timer >/dev/null 2>&1 || true
+  systemctl reset-failed rpi-zram-writeback.timer rpi-zram-writeback.service >/dev/null 2>&1 || true
+  systemctl restart mpd shairport-sync hmradiod || true
+  systemctl start hmradio-check.timer || true
+fi

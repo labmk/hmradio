@@ -1,0 +1,346 @@
+/* hm design primitives — v1 (2026-08-14)
+ * CANONICAL COPY: hm/design/primitives.css. Load AFTER tokens.css; it uses
+ * nothing but the tokens defined there.
+ *
+ * This layer is deliberately small. It covers the elements every one of these
+ * apps has — control, field, card, chip, table — and stops. Anything that is
+ * the app's actual subject (hmtree's person card, hmtrip's timeline spine,
+ * kopusha's query grid) belongs to the app: a shared file that tried to own
+ * those would be edited by three apps and correct for none.
+ *
+ * Vendoring primitives is OPTIONAL; vendoring tokens.css is not. An app with
+ * its own component layer still uses the same colours, radii and spacing.
+ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-md)/1.5 var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Grid and flex children default to min-width:auto, so ONE long unbreakable
+   string — a filename, a station name, a Russian surname — makes the column
+   wider than the viewport and the whole page scrolls sideways on a phone.
+   Both apps shipped that bug once. */
+.grid > *, .row > * { min-width: 0; }
+
+/* An app that owns the whole viewport (a canvas, a query grid) opts into this.
+   position:fixed is what actually stops iOS rubber-banding the body — height
+   alone does not — and page zoom must be off where the content pans and zooms
+   itself, or the top bar leaves the screen and the user is stranded. */
+.app-frame {
+  position: fixed; inset: 0; overflow: hidden;
+  overscroll-behavior: none; touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+}
+
+a { color: var(--accent-text); }
+
+/* One visible focus style everywhere, keyboard only. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------------- controls ---------------- */
+
+/* Vertical padding and a real line-height, although min-height already makes
+   a one-line button 44px: a label that WRAPS ("Generate passphrase" in a
+   phone-width row) had padding 0 and line-height 1, so its two lines touched
+   the top and bottom border (HMC#24, 2026-09-26). */
+button, .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--control-h); padding: var(--space-2) var(--space-4);
+  font: 600 var(--text-md)/1.25 var(--font-ui); text-align: center;
+  background: var(--bg-raised); color: var(--text);
+  border: 1px solid var(--border-strong); border-radius: var(--radius);
+  cursor: pointer; text-decoration: none; transition: background var(--transition);
+}
+button:hover, .btn:hover { background: var(--bg-hover); }
+button:active, .btn:active { background: var(--bg-active); }
+button[disabled], .btn[disabled] { opacity: .5; cursor: default; }
+/* Busy: the button that was pressed, while its request is out. The script that
+   sets aria-busy also disables it, so it cannot be pressed twice; the full
+   opacity and the ring tell it apart from a button that is simply unavailable.
+   A server-rendered POST can take minutes (HMC's move), and a button with no
+   pressed and no busy state read as "nothing happened" (HMC, 2026-10-05).
+   :active alone is not a pressed state on iOS Safari: it only applies when a
+   touchstart listener exists, which the same script adds (blocks/ui.md). */
+button[aria-busy="true"], .btn[aria-busy="true"] { opacity: 1; cursor: progress; background: var(--bg-active); }
+button[aria-busy="true"]::after, .btn[aria-busy="true"]::after {
+  content: ""; inline-size: 1em; block-size: 1em; flex: none;
+  border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%;
+  animation: hm-spin .8s linear infinite;
+}
+@keyframes hm-spin { to { transform: rotate(1turn); } }
+
+/* Primary: the accent fill. --accent-ink, never white — white on the accent is
+   3.2:1 and fails. One primary per view; a screen with three primaries has
+   none. */
+.btn-primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+.btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
+
+.btn-quiet { background: transparent; border-color: var(--border); color: var(--text-muted); }
+
+/* Destructive. The accent is a red-orange, so colour ALONE cannot say
+   "destructive" here — the label must contain the verb. Never ship a bare red
+   icon button for a delete. */
+.btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+
+.btn-link {
+  background: none; border: 0; min-height: auto; padding: 0;
+  color: var(--accent-text); text-decoration: underline; font-weight: 400;
+}
+
+/* 16px MINIMUM on every focusable field, and it is not a style choice: Safari
+   on iOS zooms the entire page when a focused input is under 16px, which reads
+   to the user as the layout jumping every time they tap the search box.
+   --text-md is 16px at comfortable density; compact density is desktop-only
+   for exactly this reason. */
+input, select, textarea { font: var(--text-md)/1.4 var(--font-ui); }
+/* The box rules name their types. On bare `input` they drew every checkbox as
+   a full-width framed bar with the tick in its middle - the style.md trap "A
+   descendant selector on input takes the checkbox too", which this file broke
+   itself until hmbi became its first adopter (2026-09-24). */
+input:not([type=checkbox]):not([type=radio]), select, textarea {
+  min-height: var(--control-h); width: 100%; padding: 0 var(--space-3);
+  color: var(--text); background: var(--bg-sunken);
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+textarea { padding: var(--space-2) var(--space-3); line-height: 1.5; resize: vertical; }
+/* WebKit draws a native select (macOS Safari's menulist) at its own height and
+   ignores min-height and padding, so a Provider select sat half as tall as the
+   inputs beside it (hmarchivist, 2026-11-28; Chromium honours them, which is why
+   only Safari showed it). Without the native look it takes the box rules above;
+   the chevron is two gradient triangles so it follows the theme's tokens, which a
+   data-URI SVG cannot read. A list box (multiple, size) keeps no chevron. */
+select:not([multiple]):not([size]) {
+  -webkit-appearance: none; appearance: none; padding-right: calc(var(--space-3) * 2 + 10px);
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%),
+                    linear-gradient(135deg, var(--text-muted) 50%, transparent 50%);
+  background-position: calc(100% - var(--space-3) - 10px) 50%, calc(100% - var(--space-3) - 5px) 50%;
+  background-size: 5px 5px; background-repeat: no-repeat;
+}
+input::placeholder, textarea::placeholder { color: var(--text-faint); }
+input:focus, select:focus, textarea:focus { border-color: var(--accent); outline: none; }
+
+/* Field label: small, bold, sentence case, above its control. */
+.field { display: block; margin-bottom: var(--space-4); }
+.field > label {
+  display: block; margin-bottom: var(--space-1);
+  font: 700 var(--text-xs)/1.2 var(--font-ui);
+  color: var(--text-faint);
+}
+/* Fields side by side in a grid: a label that wraps to two or three lines
+   pushed its control down, so the inputs of one row sat at three heights
+   (hmarchivist's mailbox form, 2026-11-28). The grid stretches every cell to the
+   row's height; packing each field to the bottom lines the controls up and keeps
+   every label against its own control. A hint under a control lines up instead. */
+.grid > .field { display: flex; flex-direction: column; justify-content: flex-end; }
+
+/* ---------------- surfaces ---------------- */
+
+.card {
+  background: var(--bg-raised); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow-1);
+  padding: var(--space-4);
+}
+
+/* A category is a left border plus a tint — never a filled block. Set
+   --tone/--tint from the pairs in tokens.css on the element or its row. */
+.tagged { border-left: 4px solid var(--tone, var(--border-strong)); background: var(--tint, var(--bg-raised)); }
+
+.chip {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 2px var(--space-2); border-radius: var(--radius-sm);
+  font: 600 var(--text-xs)/1.6 var(--font-mono);
+  color: var(--tone, var(--text-muted)); background: var(--tint, var(--bg-sunken));
+}
+
+/* The wordmark is monospace — the family mark. Everything else is --font-ui. */
+.wordmark {
+  font: 600 var(--text-md)/1 var(--font-mono);
+  letter-spacing: .5px; color: var(--text);
+}
+
+/* ---------------- data ---------------- */
+
+table { border-collapse: collapse; width: 100%; }
+th {
+  position: sticky; top: 0; z-index: 1; text-align: left;
+  background: var(--bg-sunken); color: var(--text-faint);
+  font: 700 var(--text-xs)/1.2 var(--font-ui);
+  padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border);
+}
+td { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); }
+tbody tr:hover { background: var(--bg-hover); }
+
+/* Any column of figures that the eye scans down — counts, sizes, durations,
+   a 3/12 search stepper — or the digits jitter as the value changes. */
+.num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------------- motion ---------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+}
+
+/* ---------------- connection light ---------------- */
+/* NOT HERE. The light's look is ui/netdot.css and its markup is built by
+   ui/netdot.js. This file carried the v1 look (a dot in a bordered box, fixed
+   bottom-right) until 2026-09-24, two versions after netdot.css replaced it
+   with a glyph and moved placement to the app: an app vendoring both got the
+   v3 wifi glyph inside the v1 box, pinned to a corner it had not chosen, and
+   the placement rule it had written lost to a file it never edited. Found by
+   hmbi 1.2.0, the first app to vendor primitives. */
+
+/* ── FOLDS ────────────────────────────────────────────────────────────────
+   A settings or administration page is a stack of folds, so it can be read
+   before it is used: closed, the page is a list of what exists; open, it is
+   the one thing you came to change. Rationale and the defaults for what
+   starts open: ../blocks/settings.md, ../blocks/admin.md.
+
+   TWO SCALES, ONE MECHANISM. `.foldsec` is a section (Users, Security,
+   Backups). `.folditem` is one row inside a section that needs more than a
+   line — a person with four fields and three verbs. They nest.
+
+   USE <details>/<summary>. It is keyboard-operable, announced as a disclosure
+   by a screen reader, and its state is an ATTRIBUTE — which is what lets a
+   server-rendered app re-open the right section after a POST by emitting
+   `open`, with no JavaScript and no query-string dance.
+
+   THE ONE EXCEPTION, and it is measured (2026-08-22, Chromium 131 / WebKit
+   18.2 — Safari's engine, i.e. every iPhone here): CSS CANNOT OPEN A <details>.
+   `open` is an attribute and no selector sets one. So if a layout needs a fold
+   FORCED OPEN at a width — "folded on a phone, always open on a desktop" —
+   <details> cannot express it and you need the checkbox form below. Two
+   workarounds look like they work and one of them is a trap:
+
+     details:not([open]) > .body { display:block }   ✗ Chromium ✗ WebKit
+     details::details-content { content-visibility:visible }  ✓ Chromium ✗ WebKit
+
+   The second is the dangerous one: it passes on the laptop you are testing on
+   and does nothing on the phone the family is holding. Verified by hit-testing
+   with elementFromPoint — getBoundingClientRect reports a box for content that
+   is never painted, and checkVisibility() disagrees between the two engines.  */
+
+.foldsec, .folditem { border: 1px solid var(--border); border-radius: var(--radius); }
+.foldsec { background: var(--bg-raised); margin: 0 0 var(--space-3); }
+.folditem { background: var(--bg); margin: 0 0 var(--space-2); }
+
+/* The summary IS the tap target, so it carries the 44px minimum itself rather
+   than relying on its text to be tall enough. list-style:none + the ::marker
+   rule kills the native triangle in both engines; ::-webkit-details-marker is
+   the WebKit-only half and is still required. */
+.foldsec > summary, .folditem > summary {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--control-h); padding: var(--space-2) var(--space-3);
+  cursor: pointer; font-weight: 600; list-style: none;
+  border-radius: var(--radius);
+}
+.foldsec > summary::-webkit-details-marker,
+.folditem > summary::-webkit-details-marker { display: none; }
+.foldsec > summary::marker, .folditem > summary::marker { content: ""; }
+.foldsec > summary:hover, .folditem > summary:hover { background: var(--bg-hover); }
+.foldsec > summary:focus-visible, .folditem > summary:focus-visible {
+  outline: 2px solid var(--accent-text); outline-offset: -2px;
+}
+.foldsec > summary { font-size: var(--text-lg); }
+
+/* The chevron is drawn last in the flex row and rotates on open. It is a
+   border trick rather than a glyph: an emoji triangle renders at a different
+   size per platform, and ▾ is missing from some Android system fonts. */
+.foldsec > summary::after, .folditem > summary::after {
+  content: ""; margin-left: auto; flex: 0 0 auto;
+  width: 8px; height: 8px; border-right: 2px solid var(--text-faint);
+  border-bottom: 2px solid var(--text-faint);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform var(--transition);
+}
+.foldsec[open] > summary::after, .folditem[open] > summary::after {
+  transform: rotate(-135deg) translate(-2px, -2px);
+}
+
+.foldsec > .fold-body, .folditem > .fold-body {
+  padding: 0 var(--space-3) var(--space-3);
+  border-top: 1px solid var(--border); margin-top: var(--space-2);
+  padding-top: var(--space-3);
+}
+
+/* A CLOSED SECTION MUST STILL SAY HOW MUCH IS INSIDE. Without the count you
+   open every fold to find the one with something in it, which is worse than
+   the flat list the folds replaced. `.fold-n` is the number; `.fold-sub` is
+   the one-line summary of a folded ITEM — the two or three facts you scan for
+   (role, state, when) — and it truncates rather than wrapping, or a folded
+   item is two lines and has saved nothing. */
+.fold-n {
+  flex: 0 0 auto; font-size: var(--text-xs); font-weight: 700;
+  color: var(--text-muted); background: var(--bg-sunken);
+  border-radius: 1rem; padding: 1px var(--space-2); min-width: 1.6em;
+  text-align: center;
+}
+.fold-n.attn { background: var(--warning); color: var(--bg); }
+.folditem > summary { font-size: var(--text-md); }
+.fold-sub {
+  flex: 1 1 0; min-width: 0; font-weight: 400;
+  font-size: var(--text-sm); color: var(--text-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* A LABELLED GROUP INSIDE A FOLD — not a third scale of fold, and not a
+   section of its own. One section can hold two kinds of thing that belong
+   together and still must not run into each other: the password fields and
+   "delete my account" are one section by the rule in ../blocks/settings.md,
+   and the irreversible control still may not sit flush under the last input.
+   Backups and Logs inside hmtree's Operations are the same shape.
+
+   The rule for reaching for it: the group needs a NAME and shares the
+   section's summary. If it needs its own count on a closed line, it is a
+   `.folditem`; if it answers a different question, it is a `.foldsec`. */
+.subsec { margin: var(--space-3) 0 0; padding-left: var(--space-3);
+          border-left: 2px solid var(--bg-sunken); }
+.eg { margin: 0 0 var(--space-2); font-size: var(--text-xs); font-weight: 600; color: var(--text-muted); }
+
+/* A MENU ROW (../blocks/settings.md, "A menu node is a page"): an <a class="foldsec foldlink">
+   to the node's page, in the run of rows; its answer in .fold-sub, an arrow at the end. */
+a.foldlink {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-height: var(--control-h); padding: var(--space-2) var(--space-3);
+  font-weight: 500; font-size: var(--text-md); color: var(--text); text-decoration: none;
+}
+a.foldlink:hover { background: var(--bg-hover); }
+a.foldlink:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; }
+a.foldlink .fold-sub { margin-left: auto; flex: 0 1 auto; text-align: right; }
+a.foldlink::after { content: "\2192"; flex: 0 0 auto; margin-left: auto; color: var(--text-faint); font-weight: 400; }
+a.foldlink:has(> .fold-sub)::after { margin-left: var(--space-1); }
+
+/* A TOGGLE IS A SWITCH: a yes/no setting is `role="switch"` on its checkbox and
+   draws as one, on the right of its label. A checkbox stays a checkbox where it
+   picks items from a list. No JavaScript: the role is in the markup. */
+input[type=checkbox][role=switch] {
+  appearance: none; -webkit-appearance: none; position: relative; flex: 0 0 auto;
+  width: 2.75rem; height: 1.625rem; margin: 0; border-radius: 1rem; cursor: pointer;
+  background: var(--bg-sunken); border: 1px solid var(--border-strong);
+  transition: background var(--transition), border-color var(--transition);
+}
+input[type=checkbox][role=switch]::before {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: calc(1.625rem - 6px); height: calc(1.625rem - 6px); border-radius: 50%;
+  background: var(--bg-raised); box-shadow: var(--shadow-1); transition: transform var(--transition);
+}
+input[type=checkbox][role=switch]:checked { background: var(--accent); border-color: var(--accent); }
+input[type=checkbox][role=switch]:checked::before { transform: translateX(1.125rem); background: var(--accent-ink); }
+input[type=checkbox][role=switch]:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+input[type=checkbox][role=switch]:disabled { opacity: .5; cursor: not-allowed; }
+label:has(> input[type=checkbox][role=switch]) { display: flow-root; min-height: var(--control-h); }
+label > input[type=checkbox][role=switch] { float: right; margin: 0 0 0 var(--space-3); }

@@ -1,0 +1,14 @@
+Package: hmradio
+Version: @VERSION@
+Architecture: all
+Maintainer: HMRadio <hmradio@invalid>
+Section: sound
+Priority: optional
+Depends: python3 (>= 3.11), python3-fastapi, python3-uvicorn, python3-httpx, python3-websockets,
+ python3-libgpiod, python3-icalendar, python3-recurring-ical-events, mpd, shairport-sync,
+ alsa-utils, sudo, unattended-upgrades, cifs-utils, nfs-common, avahi-daemon, adduser,
+ initramfs-tools, fdisk, e2fsprogs, util-linux, psmisc
+Recommends: hmradio-spotify, hmradio-airplay2
+Description: HMRadio network radio
+ Web radio, local music and AirPlay with a phone web UI,
+ buttons and a rotary knob, updating itself every night.

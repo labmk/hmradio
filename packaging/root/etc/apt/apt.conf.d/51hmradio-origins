@@ -1,0 +1,9 @@
+// Nightly updates take the OS from Debian and Raspberry Pi, and HMRadio from its own archive.
+Unattended-Upgrade::Origins-Pattern {
+    "origin=Debian,codename=${distro_codename},label=Debian";
+    "origin=Debian,codename=${distro_codename}-security,label=Debian-Security";
+    "origin=Raspberry Pi Foundation,codename=${distro_codename}";
+    "site=@SITE@";
+};
+// The radio reboots itself inside its update window when an update asks for it, never mid-song.
+Unattended-Upgrade::Automatic-Reboot "false";

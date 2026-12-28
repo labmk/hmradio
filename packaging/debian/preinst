@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# Our configs replace the players' own; their package versions stay beside them as .distrib.
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+  for f in /etc/mpd.conf /etc/shairport-sync.conf; do
+    dpkg-divert --package hmradio --add --rename --divert "$f.distrib" "$f" >/dev/null
+  done
+fi

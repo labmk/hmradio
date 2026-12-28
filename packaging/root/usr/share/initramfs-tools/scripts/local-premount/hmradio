@@ -1,0 +1,31 @@
+#!/bin/sh
+# HMRadio: when the installed system asks for it (/etc/hmradio/repart), make the data partition.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case $1 in prereqs) prereqs; exit 0 ;; esac
+. /scripts/functions
+dev=$(resolve_device "$ROOT") || exit 0
+[ -b "$dev" ] || exit 0
+m=/run/hmradio-root; mkdir -p $m
+mount -t ext4 -o ro "$dev" $m 2>/dev/null || exit 0
+want=0; [ -e $m/etc/hmradio/repart ] && want=1
+umount $m
+# Swap is zram only now (rpi-swap drop-in); the old swap file would only fill the smaller root.
+if [ $want = 1 ] && mount -t ext4 "$dev" $m; then
+  [ -e $m/etc/rpi/swap.conf.d/50-hmradio.conf ] && rm -f $m/var/swap
+  umount $m
+fi
+[ $want = 1 ] || exit 0
+b=${dev##*/}
+disk=/dev/$(basename "$(readlink -f /sys/class/block/$b/..)")
+log_begin_msg "HMRadio: making the data partition"
+out=$(/usr/sbin/hmradio-repart "$disk" "$(cat /sys/class/block/$b/partition)" "$dev" 2>&1); rc=$?
+log_end_msg $rc
+echo "$out"
+# The result goes into the root for the health check; the flag goes, so a refusal is not retried.
+if mount -t ext4 "$dev" $m; then
+  printf 'rc=%s\n%s\n' "$rc" "$out" > $m/etc/hmradio/repart.log
+  rm -f $m/etc/hmradio/repart
+  umount $m
+fi
+exit 0

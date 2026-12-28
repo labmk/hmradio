@@ -1,0 +1,12 @@
+[Unit]
+Description=HMRadio update (the radio's packages, then the OS)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# The root stays writable for the whole run: apt takes the dpkg lock before dpkg's own hook runs.
+ExecStartPre=/usr/sbin/hmradio-rootfs open update
+ExecStart=/usr/lib/hmradio/hmradio-helper run-update
+ExecStopPost=-/usr/sbin/hmradio-rootfs close update
+TimeoutStartSec=1h

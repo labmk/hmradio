@@ -1,0 +1,2 @@
+# The daemon changes the system only through this helper and its fixed verbs.
+hmradio ALL=(root) NOPASSWD: /usr/lib/hmradio/hmradio-helper

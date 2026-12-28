@@ -1,0 +1,19 @@
+# Written by hmradio-helper apply-output. Every player plays into "hmradio";
+# the daemon owns the one volume control, "HMRadio".
+pcm.hmradio_mix {
+    type dmix
+    ipc_key 4242
+    ipc_perm 0666
+    slave { pcm "hw:CARD=@CARD@"; rate 48000; format S16_LE; period_size 1024; buffer_size 8192 }
+}
+pcm.hmradio_vol {
+    type softvol
+    slave.pcm "hmradio_mix"
+    control { name "HMRadio"; card "@CARD@" }
+    min_dB -51.0
+    max_dB 0.0
+}
+pcm.hmradio {
+    type plug
+    slave.pcm "hmradio_vol"
+}

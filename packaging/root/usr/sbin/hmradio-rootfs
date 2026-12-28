@@ -1,0 +1,41 @@
+#!/usr/bin/python3 -I
+"""HMRadio read-only root. As root:
+  hmradio-rootfs status            what is protected, mounted and holding the root writable
+  hmradio-rootfs open NAME         make / and /boot/firmware writable while NAME works (shell, apt, ...)
+  hmradio-rootfs close NAME        drop NAME; read-only again when nobody holds it
+  hmradio-rootfs protect on|off    keep the root read-only from now on, or writable
+  hmradio-rootfs boot | prepare    early-boot binds; make mount points (package scripts)
+  hmradio-rootfs settle            read-only again after a window closed while the root was busy
+"""
+import json
+import re
+import sys
+
+sys.path.insert(0, "/usr/lib/hmradio")
+from hmradiod import rootfs  # noqa: E402
+
+NAME = re.compile(r"^[a-z0-9-]{1,32}$")
+
+
+def main():
+    verb, *args = sys.argv[1:] or ["?"]
+    if verb == "status":
+        print(json.dumps(rootfs.status()))
+    elif verb == "open" and len(args) == 1 and NAME.match(args[0]):
+        rootfs.open_window(args[0])
+    elif verb == "close" and len(args) == 1 and NAME.match(args[0]):
+        print(rootfs.close_window(args[0]))
+    elif verb == "protect" and args in (["on"], ["off"]):
+        print(rootfs.set_protect(args[0] == "on"))
+    elif verb == "settle":
+        print(rootfs.settle())
+    elif verb == "boot":
+        print(rootfs.boot())
+    elif verb == "prepare":
+        rootfs.prepare_mountpoints()
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

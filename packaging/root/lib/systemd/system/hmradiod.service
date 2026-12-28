@@ -1,0 +1,18 @@
+[Unit]
+Description=HMRadio daemon (web UI, player control, display, buttons)
+After=network-online.target mpd.service
+Wants=network-online.target
+
+[Service]
+User=hmradio
+Group=hmradio
+SupplementaryGroups=audio gpio dialout input
+Environment=PYTHONPATH=/usr/lib/hmradio PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m hmradiod
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=always
+RestartSec=3
+StateDirectory=hmradio
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HMRadio</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="hmradio-version" content="__VERSION__">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HMRadio">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<!-- iOS ignores the manifest's theme_color and icons, so both are repeated here
+     (design/webapp.md section 2). The two colours are --bg of the light and dark tokens. -->
+<meta name="theme-color" content="#f7f8f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141414" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.49440574.svg">
+<link rel="apple-touch-icon" href="/icons/icon-180.65d5262a.png">
+<!-- tokens first, then the shared primitives and connection light, then the app's own sheet -->
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/primitives.css">
+<link rel="stylesheet" href="/netdot.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="shell">
+  <header class="bar">
+    <img class="mark" src="/icons/icon.49440574.svg" alt="" width="28" height="28">
+    <h1 id="title" class="bar-title">HMRadio</h1>
+    <!-- Rendered hidden and filled in by script only: with JavaScript off a grey light
+         that claims to know something is worse than none (design/webapp.md section 6). -->
+    <div id="netdot" class="netdot" hidden></div>
+    <!-- The attention light (view-attention.js): connection, updates and issues in one dot.
+         Shown only signed in and once read; until then the connection light stands alone. -->
+    <a id="attn" class="attn" href="#/attention" hidden><span class="attn-dot"></span><span class="attn-n num"></span></a>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="Sections">
+    <a href="#/now" data-tab="now"><span class="tab-ic"></span><span>Now playing</span></a>
+    <a href="#/radio" data-tab="radio"><span class="tab-ic"></span><span>Radio</span></a>
+    <a href="#/library" data-tab="library"><span class="tab-ic"></span><span>Library</span></a>
+    <a href="#/podcasts" data-tab="podcasts"><span class="tab-ic"></span><span>Podcasts</span></a>
+    <a href="#/settings" data-tab="settings"><span class="tab-ic"></span><span>Settings</span></a>
+  </nav>
+
+  <main id="view" tabindex="-1">
+    <noscript><p class="empty">HMRadio needs JavaScript.</p></noscript>
+  </main>
+
+  <p class="update-bar" id="update-bar" role="status" hidden>A new version of HMRadio is installed. <button type="button" class="btn-primary" id="reload">Reload</button></p>
+  <footer class="foot">
+    <span class="wordmark">HMRadio</span> <span id="version" class="num"></span>
+  </footer>
+</div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
