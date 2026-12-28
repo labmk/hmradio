@@ -10,8 +10,6 @@ from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.hmradio.const import CONF_TOKEN, DOMAIN
 
-pytestmark = pytest.mark.enable_socket  # the radio is a real daemon on 127.0.0.1
-
 ENTITY = "media_player.kitchen_radio"
 
 

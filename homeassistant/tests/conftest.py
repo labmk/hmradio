@@ -6,8 +6,16 @@ import subprocess
 import sys
 
 import pytest
+import pytest_socket
 
 HERE = pathlib.Path(__file__).resolve().parent
+
+
+# The harness blocks sockets and may do it after the enable_socket mark was read: the order of the two
+# plugins is the order of their folders on disk. So the radio's fixtures lift the block themselves.
+@pytest.fixture(autouse=True)
+def sockets(socket_enabled):
+    yield
 
 
 @pytest.fixture(autouse=True)
@@ -22,6 +30,7 @@ def mock_bluetooth_adapters():
 
 
 def daemon():
+    pytest_socket.enable_socket()
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]

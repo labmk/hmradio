@@ -1,5 +1,9 @@
 # Changes
 
+## The Home Assistant tests run on every machine (0.25.4)
+
+- The tests no longer depend on the order in which the test tools were installed. The radio itself is unchanged.
+
 ## What others can do (0.25.3)
 
 - `CONTRIBUTING.md` says what anyone can do with the project and how a change gets in.
