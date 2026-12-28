@@ -1,5 +1,9 @@
 # Changes
 
+## Updates come from GitHub (0.25.5)
+
+- A radio that takes this release gets every later update from the public archive on GitHub Pages.
+
 ## The Home Assistant tests run on every machine (0.25.4)
 
 - The tests no longer depend on the order in which the test tools were installed. The radio itself is unchanged.
