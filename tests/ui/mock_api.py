@@ -19,8 +19,16 @@ GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 mimetypes.add_type("application/manifest+json", ".webmanifest")
 mimetypes.add_type("text/javascript", ".js")
 
-ART = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#3b6ea5"/>'
-       '<circle cx="50" cy="50" r="30" fill="#e8c547"/><circle cx="50" cy="50" r="8" fill="#3b6ea5"/></svg>')
+ART = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">'
+    '<rect width="160" height="160" fill="#192d48"/>'
+    '<path d="M0 128 48 78 83 120 122 67 160 113V160H0Z" fill="#25585d"/>'
+    '<path d="M0 151 53 114 99 143 160 100V160H0Z" fill="#4a8374"/>'
+    '<circle cx="87" cy="58" r="29" fill="#f3bf80"/>'
+    '<path d="M8 80H64M107 67h38M31 53h29M109 87h30" fill="none" stroke="#192d48" stroke-width="2"/>'
+    '<path d="m22 27 3-7 3 7-3 7zm112 10 3-7 3 7-3 7z" fill="#f6dbac"/>'
+    '</svg>'
+)
 
 
 def track(n, title, artist="Miles Davis", album="Kind of Blue", dur=300):
