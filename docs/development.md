@@ -41,3 +41,9 @@
   `tests/ui/mock_api.py` at 390x844 and 1280x800, light and dark, and saves screenshots to `$SHOTS` (default `/tmp/hmradio-shots`). WebKit
   needs its system libraries, so run it in `mcr.microsoft.com/playwright/python:v1.63.0-noble`
   with `--network=host` and `pip install playwright==1.63.0` inside.
+
+## README screenshot
+
+Install Playwright and its Chromium, then run `python3 tests/ui/readme.py` from the checkout.
+The script starts the local mock API with fictional station and track names and original cover art.
+It writes `docs/images/main.png`.

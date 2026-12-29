@@ -1,5 +1,9 @@
 # Changes
 
+## Fictional radio examples in the README (0.25.7)
+
+- The Now playing screenshot uses invented track and album details with original artwork.
+
 ## Install from GitHub (0.25.6)
 
 - The install command, the package source and the Home Assistant download point to the public addresses.
