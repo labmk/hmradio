@@ -1,5 +1,9 @@
 # Changes
 
+## Install from GitHub (0.25.6)
+
+- The install command, the package source and the Home Assistant download point to the public addresses.
+
 ## Updates come from GitHub (0.25.5)
 
 - A radio that takes this release gets every later update from the public archive on GitHub Pages.
