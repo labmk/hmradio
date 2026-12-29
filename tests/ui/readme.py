@@ -33,6 +33,10 @@ def main():
                 page.get_by_text(text, exact=True).wait_for(state="visible")
             page.wait_for_function("document.querySelector('.art img')?.naturalWidth > 0")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            # Leave the alarm summary visible and its form below the bottom navigation.
+            alarm_form = page.locator(".alarm .field").first.bounding_box()
+            bottom_bar = page.locator("#tabs").bounding_box()
+            page.set_viewport_size({"width": 390, "height": int(alarm_form["y"] + bottom_bar["height"] - 4)})
             page.screenshot(path=Path(__file__).resolve().parents[2] / "docs/images/main.png", animations="disabled")
             browser.close()
     finally:
