@@ -4,7 +4,7 @@
 
 - Context: an appliance on the LAN, not an HMC-hosted app. One Raspberry Pi, one household.
 - Base: Raspberry Pi OS Lite, Debian trixie, arm64. The image is a pi-gen stage over it.
-- Install: Raspberry Pi Imager writes Pi OS Lite, then `image/install.sh` adds the the forge apt
+- Install: Raspberry Pi Imager writes Pi OS Lite, then `image/install.sh` adds the public apt
   source and the packages. The pi-gen stage in `image/` does the same into a ready image.
 - Delivery: `hmradio` (all) and `hmradio-spotify` (arm64, go-librespot pinned by sha256) `.deb`s from
   a signed apt archive. `packaging/archive/` holds its address and public key; the `hmradio` package
