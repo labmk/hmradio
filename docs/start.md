@@ -3,10 +3,11 @@
 This page takes you from an empty SD card to music from the radio. Buttons and extras
 come after (see the last section).
 
-**Where the packages come from.** The install script, the packages and the nightly updates come from
-one signed package archive, the one the author runs for this project. Nobody promises that it stays
-up. A radio keeps playing without it, it only gets no updates. You can also build the packages
-yourself (`development.md`).
+## Package sources and verification
+
+The installer, Debian packages and nightly updates come from the project’s signed package
+archive. If the archive is unavailable, playback continues but updates stop. You can also
+[build the packages locally](development.md).
 
 ## What you need
 
