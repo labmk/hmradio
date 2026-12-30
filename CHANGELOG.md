@@ -1,5 +1,9 @@
 # Changes
 
+## Documentation (0.25.9)
+
+- Explain how the radio plays, updates and reports and move route details to a reference.
+
 ## Documentation (0.25.8)
 
 - Check standalone installation requirements and playback options.
