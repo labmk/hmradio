@@ -47,3 +47,21 @@
 Install Playwright and its Chromium, then run `python3 tests/ui/readme.py` from the checkout.
 The script starts the local mock API with fictional station and track names and original cover art.
 It writes `docs/images/main.png`.
+
+## Playback and alarm behaviour
+
+Shairport Sync writes to `/run/hmradio/airplay`. The daemon reads it
+without blocking and keeps its own write end open between sessions.
+Player configuration is installed with `dpkg-divert` so the distribution's
+versions survive package replacement.
+
+Alarm tests cover missed and duplicate rings, holiday updates and a fallback
+to a local track or generated tone if MPD cannot play a stream. The scheduler
+consults cached holiday dates after a restart or a failed fetch. Expose a feed
+failure in Attention by its position, because a calendar address can contain
+a credential.
+
+The assistant validates tool arguments through the shared action layer before
+applying a request. Tests should inspect the stored alarm or player state
+as well as the assistant's reply. The Settings model picker and test request
+use the same provider client.
