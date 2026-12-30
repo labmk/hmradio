@@ -1,16 +1,16 @@
 # HMRadio
 
-HMRadio turns a Raspberry Pi into a network radio. It plays Spotify Connect, AirPlay, web radio,
-podcasts and your own music library, one source at a time. You control it from a phone-friendly
-web page that installs like an app.
+**Turn a Raspberry Pi into a network music player.**
 
-It is a device, not an app for a server. You install it on a Pi as Debian packages. It keeps its
-system read-only against power cuts, updates itself at night, checks itself regularly and reports
-problems to a Telegram channel.
+Play Spotify Connect, AirPlay, internet radio, podcasts or music from your own library.
+Control playback from your phone or computer, use physical buttons or connect Home Assistant.
+
+HMRadio runs independently of HMC. Install it directly on a Raspberry Pi using the project’s
+Debian packages. The player uses a read-only system to reduce the risk of damage after a power cut.
 
 ![The Now playing page of HMRadio: a track with its cover, play controls, the volume and the alarm](docs/images/main.png)
 
-## What you get
+## Playback and controls
 
 - Spotify Connect, AirPlay (also AirPlay 2), web radio, podcasts and a local music library.
 - A web page for the phone: now playing, stations, library, podcasts, settings.

@@ -1,5 +1,9 @@
 # Changes
 
+## Documentation (0.25.8)
+
+- Check standalone installation requirements and playback options.
+
 ## Fictional radio examples in the README (0.25.7)
 
 - The Now playing screenshot uses invented track and album details with original artwork.
